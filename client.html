@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>المنيو الرقمي - ريستو برو</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Tajawal', 'sans-serif'] } } }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <style>
+        html { scroll-behavior: smooth; }
+        .hide { display: none !important; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); }
+        .modal-content { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(100%); }
+        .modal-open .modal-content { transform: translateY(0); }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 font-sans text-gray-800 dark:text-gray-100 pb-28 transition-colors duration-300 relative min-h-screen">
+
+    <!-- شاشة اختيار اللغة -->
+    <div id="language-screen" class="fixed inset-0 z-[100] bg-white dark:bg-gray-900 flex flex-col justify-center items-center transition-colors">
+        <i class="fa-solid fa-earth-africa text-7xl text-orange-600 mb-6 animate-bounce"></i>
+        <h1 class="text-4xl font-black mb-2 dark:text-white text-gray-800 text-center">مرحباً بيك</h1>
+        <h2 class="text-xl font-bold mb-10 text-gray-500 text-center">Bienvenue / Welcome</h2>
+        <div class="w-full max-w-xs space-y-4 px-6">
+            <button onclick="setLanguage('ar')" class="w-full py-4 bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400 font-bold rounded-2xl text-xl hover:scale-105 transition-transform flex items-center justify-between px-6 shadow-sm border border-orange-200 dark:border-orange-800/50">
+                <span>🇲🇦 الدارجة</span><i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <button onclick="setLanguage('fr')" class="w-full py-4 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 font-bold rounded-2xl text-xl hover:scale-105 transition-transform flex items-center justify-between px-6 shadow-sm border border-blue-200 dark:border-blue-800/50" dir="ltr">
+                <span>🇫🇷 Français</span><i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <button onclick="setLanguage('en')" class="w-full py-4 bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 font-bold rounded-2xl text-xl hover:scale-105 transition-transform flex items-center justify-between px-6 shadow-sm border border-gray-200 dark:border-gray-700" dir="ltr">
+                <span>🇬🇧 English</span><i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="main-app" class="hide">
+        <!-- البار الفوقاني -->
+        <header class="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-40 transition-colors duration-300">
+            <div class="p-4 flex justify-between items-center border-b border-gray-100 dark:border-gray-700">
+                <div class="text-xl font-black text-orange-600 tracking-tight flex items-center gap-2">
+                    <i class="fa-solid fa-utensils"></i> <span data-i18n="restoName">ريستو برو</span>
+                </div>
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <button onclick="showLanguageScreen()" class="text-gray-600 dark:text-gray-300 text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                        <i class="fa-solid fa-globe"></i>
+                    </button>
+                    <button onclick="toggleDarkMode()" class="text-gray-600 dark:text-yellow-400 text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                        <i id="theme-icon" class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="header-client-tools" class="bg-white dark:bg-gray-800 pb-2 shadow-md transition-colors duration-300">
+                <div class="px-4 pt-3 pb-2 relative">
+                    <i class="fa-solid fa-search absolute end-7 top-6 text-gray-400"></i>
+                    <input type="text" id="search-input" onkeyup="searchMenu()" data-i18n-placeholder="searchPlaceholder" placeholder="قلّب على شي حاجة..." class="w-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white pe-10 ps-4 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-orange-500 transition text-sm">
+                </div>
+                <div class="flex overflow-x-auto no-scrollbar gap-2 px-4 py-2">
+                    <a href="#cat-plats" class="whitespace-nowrap px-4 py-1.5 bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-400 font-bold rounded-full text-sm border border-orange-200 dark:border-orange-800/50" data-i18n="catPlats">🍔 أطباق</a>
+                    <a href="#cat-boissons" class="whitespace-nowrap px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold rounded-full text-sm border border-transparent dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600" data-i18n="catBoissons">🥤 مشروبات</a>
+                    <a href="#cat-desserts" class="whitespace-nowrap px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold rounded-full text-sm border border-transparent dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600" data-i18n="catDesserts">🍰 تحليات</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- واجهة الكليان -->
+        <div id="client-view" class="p-4 w-full max-w-lg mx-auto">
+            <div id="menu-container" class="space-y-8"></div>
+            <!-- التتبع -->
+            <div id="tracking-section" class="mt-8 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 hide transition-colors">
+                <h3 class="font-black text-xl mb-6 text-center text-orange-600" data-i18n="orderStatus">حالة الطلب ديالك</h3>
+                <div class="relative pe-6 ps-2">
+                    <div class="absolute w-1 bg-gray-200 dark:bg-gray-700 h-full end-[43px] top-0 z-0"></div>
+                    <div id="status-0" class="step step-active flex items-center gap-5 mb-8 relative z-10"><div class="w-12 h-12 bg-white dark:bg-gray-900 rounded-full flex items-center justify-center shadow-md border-2 border-orange-500 shrink-0"><lottie-player src="https://lottie.host/80a25595-5bd9-4e78-8ba9-0125bb1ffefd/O2vE9r2yR0.json" speed="1" style="width: 35px; height: 35px;" loop autoplay></lottie-player></div><div><h4 class="font-bold text-lg text-orange-600" data-i18n="status0">بلاتي...</h4><p class="text-xs text-gray-500" data-i18n="status0Desc">الإدارة كتشوف الطلب</p></div></div>
+                    <div id="status-1" class="step step-inactive flex items-center gap-5 mb-8 relative z-10 opacity-40 grayscale"><div class="w-12 h-12 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center shadow-md border-2 border-gray-300 dark:border-gray-600 shrink-0"><i class="fa-solid fa-check text-xl text-gray-600 dark:text-gray-300"></i></div><div><h4 class="text-lg font-bold" data-i18n="status1">تأكدات</h4><p class="text-xs text-gray-500" data-i18n="status1Desc">شفناها وقبلناها</p></div></div>
+                    <div id="status-2" class="step step-inactive flex items-center gap-5 mb-8 relative z-10 opacity-40 grayscale"><div class="w-12 h-12 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center shadow-md border-2 border-gray-300 dark:border-gray-600 shrink-0"><i class="fa-solid fa-fire-burner text-xl text-gray-600 dark:text-gray-300"></i></div><div><h4 class="text-lg font-bold" data-i18n="status2">كتوجد</h4><p class="text-xs text-gray-500" data-i18n="status2Desc">الشيف كيوجد الماكلة</p></div></div>
+                    <div id="status-3" class="step step-inactive flex items-center gap-5 relative z-10 opacity-40 grayscale"><div class="w-12 h-12 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center shadow-md border-2 border-gray-300 dark:border-gray-600 shrink-0"><i class="fa-solid fa-bell text-xl text-gray-600 dark:text-gray-300"></i></div><div><h4 class="text-lg font-bold" data-i18n="status3">واجدة</h4><p class="text-xs text-gray-500" data-i18n="status3Desc">بالصحة والراحة!</p></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- زر الخدمة -->
+        <button id="service-fab" onclick="openServiceModal()" class="fixed bottom-24 end-4 z-40 bg-red-500 text-white w-14 h-14 rounded-full shadow-[0_4px_15px_rgba(239,68,68,0.5)] flex items-center justify-center text-2xl hover:bg-red-600 hover:scale-110 transition-transform animate-bounce"><i class="fa-solid fa-bell"></i></button>
+
+        <!-- السلة العائمة -->
+        <div id="floating-cart" onclick="openCartModal()" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 w-[90%] max-w-md bg-green-600 text-white rounded-2xl shadow-2xl p-4 flex justify-between items-center cursor-pointer z-40 hide transition-transform hover:bg-green-700">
+            <div class="flex items-center gap-3"><div class="bg-white/20 px-3 py-1 rounded-lg font-black" id="float-qty" dir="ltr">0</div><span class="font-bold" data-i18n="viewOrder">شوف الطلب</span></div>
+            <div class="font-black text-lg flex gap-1" dir="ltr"><span id="float-total">0</span> <span data-i18n="currency">DH</span></div>
+        </div>
+
+        <!-- الموديلات الباقية -->
+        <div id="service-modal" class="fixed inset-0 z-50 modal-overlay hide flex items-end justify-center"><div class="bg-white dark:bg-gray-800 w-full max-w-md sm:max-w-lg rounded-t-3xl sm:rounded-2xl sm:mb-10 p-6 modal-content shadow-2xl"><div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-black dark:text-white"><i class="fa-solid fa-bell text-red-500"></i> <span data-i18n="serviceTitle">شنو خصك؟</span></h2><button onclick="closeModal('service-modal')" class="text-gray-500 hover:text-red-500 text-2xl"><i class="fa-solid fa-times"></i></button></div><p class="text-gray-500 dark:text-gray-400 text-sm mb-4" data-i18n="serviceTableAsk">دخل رقم الطبلة:</p><input type="number" id="service-table-number" class="w-full p-4 bg-gray-50 dark:bg-gray-900 border rounded-xl mb-6 text-center text-lg font-bold"><div class="flex gap-4"><button onclick="callService('waiter')" class="flex-1 bg-blue-50 text-blue-700 py-4 rounded-xl font-bold border-2 border-blue-100 flex flex-col items-center gap-2"><i class="fa-solid fa-user-tie text-3xl"></i> <span data-i18n="callWaiter">عيط للسيرفور</span></button><button onclick="callService('bill')" class="flex-1 bg-green-50 text-green-700 py-4 rounded-xl font-bold border-2 border-green-100 flex flex-col items-center gap-2"><i class="fa-solid fa-file-invoice-dollar text-3xl"></i> <span data-i18n="askBill">جيب الحساب</span></button></div></div></div>
+        
+        <div id="item-modal" class="fixed inset-0 z-50 modal-overlay hide flex items-end justify-center"><div class="bg-white dark:bg-gray-800 w-full max-w-md sm:max-w-lg rounded-t-3xl sm:rounded-2xl sm:mb-10 p-5 modal-content max-h-[95vh] overflow-y-auto shadow-2xl"><div class="flex justify-between items-center mb-4 sticky top-0 bg-white dark:bg-gray-800 z-10 py-2"><h2 id="modal-title" class="text-2xl font-black dark:text-white"></h2><button onclick="closeModal('item-modal')" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center text-gray-600 dark:text-gray-300"><i class="fa-solid fa-times"></i></button></div><img id="modal-img" src="" class="w-full h-48 object-cover rounded-2xl mb-4 shadow-sm"><p id="modal-desc" class="text-sm text-gray-500 dark:text-gray-400 mb-4 px-1 leading-relaxed"></p><div id="ingredients-section" class="mb-4 hide"><button onclick="toggleIngredients()" class="w-full flex justify-between items-center bg-orange-50 dark:bg-gray-700/50 p-3 rounded-xl border border-orange-100 dark:border-gray-600"><span class="font-bold text-orange-700 dark:text-gray-200 flex items-center gap-2"><i class="fa-solid fa-layer-group"></i> <span data-i18n="viewIngredients">المكونات</span></span><i id="ing-icon" class="fa-solid fa-chevron-down text-orange-500 transition-transform duration-300"></i></button><div id="ingredients-box" class="max-h-0 opacity-0 overflow-hidden transition-all duration-500 ease-in-out"><div class="flex flex-wrap gap-2 pt-3 pb-1 justify-center" id="ingredients-list"></div></div></div><div id="modal-cross-sell" class="mb-5 hide"></div><div id="modal-extras" class="mb-6 space-y-3"></div><div class="flex flex-col gap-4 border-t border-gray-100 dark:border-gray-700 pt-4 mt-2"><div class="flex items-center justify-between"><div class="flex items-center gap-3 bg-gray-100 dark:bg-gray-700 rounded-xl px-2 py-1" dir="ltr"><button onclick="changeQty(-1)" class="w-8 h-8 flex items-center justify-center text-xl font-bold text-orange-600 hover:bg-white rounded-lg">-</button><span id="modal-qty" class="font-bold w-4 text-center dark:text-white">1</span><button onclick="changeQty(1)" class="w-8 h-8 flex items-center justify-center text-xl font-bold text-orange-600 hover:bg-white rounded-lg">+</button></div><div class="text-start"><span class="text-sm text-gray-500 block" data-i18n="totalLabel">المجموع</span><span class="font-black text-2xl text-orange-600 flex gap-1" dir="ltr"><span id="modal-total-price">0</span> <span data-i18n="currency">DH</span></span></div></div><button onclick="addToCart()" class="w-full bg-orange-600 text-white font-black py-4 rounded-xl hover:bg-orange-700 shadow-xl transition text-lg flex justify-center items-center gap-2"><span data-i18n="addOrderBtn">زيد فالطلب</span> <i class="fa-solid fa-plus"></i></button></div></div></div>
+        
+        <div id="cart-modal" class="fixed inset-0 z-50 modal-overlay hide flex items-end justify-center"><div class="bg-white dark:bg-gray-800 w-full max-w-md sm:max-w-lg rounded-t-3xl sm:rounded-2xl sm:mb-10 p-5 modal-content max-h-[90vh] flex flex-col"><div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-700 pb-3 mb-3 shrink-0"><h2 class="text-xl font-black dark:text-white flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-orange-600"></i> <span data-i18n="yourOrderTitle">الطلب ديالك</span></h2><button onclick="closeModal('cart-modal')" class="text-gray-500 hover:text-red-500 text-xl"><i class="fa-solid fa-times"></i></button></div><div id="cart-items" class="overflow-y-auto flex-1 space-y-3 mb-4 min-h-[100px] pe-1"></div><div class="border-t border-gray-100 dark:border-gray-700 pt-4 shrink-0 bg-white dark:bg-gray-800"><div class="mb-5 bg-orange-50 dark:bg-gray-700/40 p-3 rounded-xl border border-orange-100 dark:border-gray-600"><h4 class="font-bold text-gray-700 dark:text-gray-300 text-xs mb-2 flex items-center gap-1"><i class="fa-solid fa-heart text-red-500"></i> <span data-i18n="tipTitle">تدويرة (ماشي ضروري):</span></h4><div class="flex gap-2 flex-row-reverse" dir="ltr"><button onclick="setTip(20)" id="tip-20" class="tip-btn flex-1 py-1.5 rounded-lg border bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold text-sm">+20</button><button onclick="setTip(10)" id="tip-10" class="tip-btn flex-1 py-1.5 rounded-lg border bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold text-sm">+10</button><button onclick="setTip(5)" id="tip-5" class="tip-btn flex-1 py-1.5 rounded-lg border bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold text-sm">+5</button><button onclick="setTip(0)" id="tip-0" class="tip-btn flex-1 py-1.5 rounded-lg border-2 border-orange-500 text-orange-700 dark:text-orange-400 font-bold text-sm shadow-sm" data-i18n="tipZero">والو</button></div></div><div class="flex justify-between items-center mb-4"><span class="font-bold text-gray-600 dark:text-gray-300" data-i18n="totalOrder">المجموع:</span><span class="font-black text-2xl text-green-600 flex gap-1" dir="ltr"><span id="cart-total-price">0</span> <span data-i18n="currency">DH</span></span></div><h4 class="font-bold text-gray-700 dark:text-gray-300 text-sm mb-3" data-i18n="yourInfo">المعلومات ديالك:</h4><input type="text" id="client-name" data-i18n-placeholder="namePlaceholder" placeholder="السمية..." class="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl mb-3 dark:text-white"><div class="flex gap-3 mb-4"><input type="number" id="table-number" data-i18n-placeholder="tablePlaceholder" placeholder="رقم الطبلة..." class="w-1/3 p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl dark:text-white"><input type="tel" id="client-phone" data-i18n-placeholder="phonePlaceholder" placeholder="رقم التليفون" class="w-2/3 p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl dark:text-white" dir="ltr"></div><button onclick="submitOrder()" class="w-full bg-green-600 text-white font-black py-4 rounded-xl hover:bg-green-700 shadow-xl transition text-lg flex justify-center items-center gap-2"><span data-i18n="validateOrder">أكد الطلب</span> <i class="fa-solid fa-check-circle"></i></button></div></div></div>
+    </div>
+
+    <script>
+        // === إعدادات FIREBASE الخاصة بك ===
+        const firebaseConfig = {
+            apiKey: "AIzaSyBMmWq9Fw7GOD4Kw6ye5teX_XK1WkQF1QI",
+            authDomain: "theta-terrain-463013-t0.firebaseapp.com",
+            databaseURL: "https://theta-terrain-463013-t0-default-rtdb.firebaseio.com",
+            projectId: "theta-terrain-463013-t0",
+            storageBucket: "theta-terrain-463013-t0.firebasestorage.app",
+            messagingSenderId: "411305845632",
+            appId: "1:411305845632:web:e2cdc4bc24cdaf8a3e9765"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // ===== الترجمات =====
+        const i18n = {
+            ar: { restoName: "ريستو برو", searchPlaceholder: "قلّب على شي حاجة...", catPlats: "🍔 أطباق", catBoissons: "🥤 مشروبات", catDesserts: "🍰 تحليات", orderStatus: "حالة الطلب ديالك", status0: "بلاتي...", status0Desc: "الإدارة كتشوف الطلب", status1: "تأكدات", status1Desc: "شفناها وقبلناها", status2: "كتوجد", status2Desc: "الشيف كيوجد الماكلة", status3: "واجدة", status3Desc: "بالصحة والراحة!", serviceTitle: "شنو خصك؟", serviceTableAsk: "دخل رقم الطبلة:", callWaiter: "عيط للسيرفور", askBill: "جيب الحساب", tablePlaceholder: "رقم الطبلة...", phonePlaceholder: "رقم التليفون", namePlaceholder: "السمية...", viewOrder: "شوف الطلب", currency: "درهم", viewIngredients: "شوف المكونات", totalLabel: "المجموع", addOrderBtn: "زيد فالطلب", yourOrderTitle: "الطلب ديالك", tipTitle: "تدويرة للدراري (ماشي ضروري):", tipZero: "والو", totalOrder: "المجموع كامل:", yourInfo: "المعلومات ديالك:", validateOrder: "أكد الطلب", crossSellTitle: "زيد معاها:", extrasTitle: "إضافات:", alertMissingInfo: "عافاك دخل السمية ورقم الطبلة!", alertEmptyCart: "الطلب خاوي!", alertArrived: "الطلب وصل! السيرفور جاي دابا لعندك.", noPhone: "ماخلاش النمرة" },
+            fr: { restoName: "RestoPro", searchPlaceholder: "Chercher...", catPlats: "🍔 Plats", catBoissons: "🥤 Boissons", catDesserts: "🍰 Desserts", orderStatus: "Statut de commande", status0: "Patientez...", status0Desc: "Vérification", status1: "Validée", status1Desc: "Acceptée", status2: "Préparation", status2Desc: "Le chef prépare", status3: "Prête", status3Desc: "Bon appétit !", serviceTitle: "Besoin d'aide ?", serviceTableAsk: "Numéro de table :", callWaiter: "Appeler le serveur", askBill: "L'addition", tablePlaceholder: "Table N°...", phonePlaceholder: "Téléphone", namePlaceholder: "Votre nom...", viewOrder: "Panier", currency: "DH", viewIngredients: "Ingrédients", totalLabel: "Total", addOrderBtn: "Ajouter", yourOrderTitle: "Votre Commande", tipTitle: "Pourboire :", tipZero: "Aucun", totalOrder: "Total :", yourInfo: "Informations :", validateOrder: "Valider", crossSellTitle: "Suggérés :", extrasTitle: "Extras :", alertMissingInfo: "Entrez nom et table !", alertEmptyCart: "Panier vide !", alertArrived: "Le serveur arrive.", noPhone: "Pas de numéro" },
+            en: { restoName: "RestoPro", searchPlaceholder: "Search...", catPlats: "🍔 Mains", catBoissons: "🥤 Drinks", catDesserts: "🍰 Desserts", orderStatus: "Order Status", status0: "Waiting...", status0Desc: "Checking", status1: "Confirmed", status1Desc: "Accepted", status2: "Preparing", status2Desc: "Cooking", status3: "Ready", status3Desc: "Enjoy!", serviceTitle: "Need help?", serviceTableAsk: "Table number:", callWaiter: "Call Waiter", askBill: "Ask for Bill", tablePlaceholder: "Table N°...", phonePlaceholder: "Phone", namePlaceholder: "Name...", viewOrder: "View Cart", currency: "MAD", viewIngredients: "Ingredients", totalLabel: "Total", addOrderBtn: "Add to Order", yourOrderTitle: "Your Order", tipTitle: "Tip:", tipZero: "None", totalOrder: "Total:", yourInfo: "Details:", validateOrder: "Confirm Order", crossSellTitle: "Goes well with:", extrasTitle: "Extras:", alertMissingInfo: "Enter name and table!", alertEmptyCart: "Cart is empty!", alertArrived: "Waiter is on the way.", noPhone: "No phone" }
+        };
+
+        const defaultMenuData = [
+            { id: 'm1', category: 'plats', price: 55, img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80', name: { ar: 'برگر رويال', fr: 'Burger Royal', en: 'Royal Burger' }, desc: { ar: 'مقاد على حقو', fr: 'Préparé avec soin.', en: 'Perfectly prepared.' }, ingredients: [{ icon: '🥩', name: { ar: 'لحم', fr: 'Viande', en: 'Meat' } }, { icon: '🧀', name: { ar: 'فروماج', fr: 'Fromage', en: 'Cheese' } }], extras: [{ id: 'e1', price: 5, name: { ar: 'إكسترا شيدار', fr: 'Extra Cheddar', en: 'Extra Cheddar' } }], crossSell: ['m3', 'm4'] },
+            { id: 'm4', category: 'plats', price: 15, img: 'https://images.unsplash.com/photo-1576107232684-1279f3908594?auto=format&fit=crop&w=400&q=80', name: { ar: 'فريت', fr: 'Frites', en: 'Fries' }, desc: { ar: 'مقرمش', fr: 'Croustillantes', en: 'Crispy' }, ingredients: [], extras: [], crossSell: [] },
+            { id: 'm3', category: 'boissons', price: 15, img: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80', name: { ar: 'كوكا', fr: 'Coca Cola', en: 'Coca Cola' }, desc: { ar: 'باردة', fr: 'Fraîche', en: 'Cold' }, ingredients: [], extras: [], crossSell: [] }
+        ];
+
+        let menuData = [];
+        let cart = [];
+        let currentItemSelection = null;
+        let currentQty = 1;
+        let currentTip = 0;
+        let currentLang = 'ar';
+        let myOrderId = localStorage.getItem('rp_my_order_id') || null;
+
+        function t(key) { return i18n[currentLang][key] || key; }
+        function l(obj) { return obj[currentLang] || obj['ar']; }
+
+        // تحميل المنيو من فايربيز أونلاين
+        db.ref('menu').on('value', (snapshot) => {
+            if(snapshot.exists()) {
+                menuData = snapshot.val() || [];
+                renderMenu();
+            } else {
+                db.ref('menu').set(defaultMenuData); // أول مرة يخدم السيت
+            }
+        });
+
+        // تتبع الطلب لايڤ
+        function listenToMyOrder() {
+            if(!myOrderId) return;
+            db.ref('active_orders/' + myOrderId).on('value', (snapshot) => {
+                if(snapshot.exists()) {
+                    let order = snapshot.val();
+                    updateTrackingUI(order.status);
+                } else {
+                    // المدير خلص الطلب و مسحو من الكيس!
+                    resetClientView();
+                }
+            });
+        }
+        if(myOrderId) listenToMyOrder();
+
+        function resetClientView() {
+            document.getElementById('tracking-section').classList.add('hide');
+            document.getElementById('menu-container').classList.remove('hide');
+            document.getElementById('header-client-tools').classList.remove('hide');
+            myOrderId = null;
+            localStorage.removeItem('rp_my_order_id');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            document.getElementById('theme-icon').className = document.documentElement.classList.contains('dark') ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n')); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+            document.getElementById('language-screen').classList.add('hide');
+            document.getElementById('main-app').classList.remove('hide');
+            renderMenu();
+            if (cart.length > 0) updateFloatingCart();
+        }
+
+        function showLanguageScreen() {
+            document.getElementById('language-screen').classList.remove('hide');
+            document.getElementById('main-app').classList.add('hide');
+        }
+
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+            const categories = [ { id: 'cat-plats', title: t('catPlats') }, { id: 'cat-boissons', title: t('catBoissons') }, { id: 'cat-desserts', title: t('catDesserts') } ];
+            categories.forEach(cat => {
+                const items = menuData.filter(item => item.category === cat.id.replace('cat-', ''));
+                if (items.length === 0) return;
+                let html = `<div id="${cat.id}" class="pt-4 scroll-mt-32"><h2 class="text-xl font-black mb-4 dark:text-white">${cat.title}</h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-4">`;
+                items.forEach(item => {
+                    html += `<div class="menu-item bg-white dark:bg-gray-800 rounded-2xl shadow-sm border p-3 flex gap-4 cursor-pointer" onclick="openItemModal('${item.id}')"><img src="${item.img}" class="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl"><div class="flex-1 flex flex-col justify-center"><h3 class="font-bold text-lg dark:text-white">${l(item.name)}</h3><p class="text-gray-500 text-xs mt-1 line-clamp-2">${l(item.desc)}</p><div class="mt-3 flex justify-between items-center"><span class="font-black text-orange-600 text-lg flex gap-1" dir="ltr"><span>${item.price}</span> <span>${t('currency')}</span></span><button class="bg-orange-100 text-orange-600 w-8 h-8 rounded-full font-bold"><i class="fa-solid fa-plus"></i></button></div></div></div>`;
+                });
+                html += `</div></div>`;
+                container.innerHTML += html;
+            });
+            if(myOrderId) {
+                document.getElementById('menu-container').classList.add('hide');
+                document.getElementById('header-client-tools').classList.add('hide');
+                document.getElementById('tracking-section').classList.remove('hide');
+            }
+        }
+
+        function searchMenu() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.style.display = item.innerText.toLowerCase().includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        function openItemModal(itemId) {
+            const item = menuData.find(i => i.id === itemId);
+            if(!item) return;
+            currentItemSelection = item; currentQty = 1;
+            document.getElementById('modal-title').innerText = l(item.name); document.getElementById('modal-img').src = item.img;
+            document.getElementById('modal-desc').innerText = l(item.desc); document.getElementById('modal-qty').innerText = currentQty;
+            const ingSection = document.getElementById('ingredients-section'), ingList = document.getElementById('ingredients-list');
+            document.getElementById('ingredients-box').classList.add('max-h-0', 'opacity-0'); document.getElementById('ingredients-box').classList.remove('max-h-64', 'opacity-100');
+            if (item.ingredients && item.ingredients.length > 0) {
+                ingSection.classList.remove('hide'); ingList.innerHTML = '';
+                item.ingredients.forEach(ing => ingList.innerHTML += `<div class="flex flex-col items-center bg-white dark:bg-gray-800 shadow-sm border rounded-xl p-2 w-[70px]"><span class="text-2xl mb-1">${ing.icon}</span><span class="text-[10px] font-bold dark:text-gray-300 text-center">${l(ing.name)}</span></div>`);
+            } else { ingSection.classList.add('hide'); }
+
+            const csContainer = document.getElementById('modal-cross-sell'); csContainer.innerHTML = '';
+            if (item.crossSell && item.crossSell.length > 0) {
+                csContainer.classList.remove('hide'); let csHtml = `<h4 class="font-bold text-sm mb-2"><i class="fa-solid fa-star text-yellow-400"></i> ${t('crossSellTitle')}</h4><div class="space-y-2">`;
+                item.crossSell.forEach(csId => {
+                    const csItem = menuData.find(m => m.id === csId);
+                    if (csItem) csHtml += `<label class="flex justify-between p-2 bg-blue-50 border rounded-xl cursor-pointer"><div class="flex gap-3"><img src="${csItem.img}" class="w-10 h-10 rounded-lg object-cover"><div class="flex flex-col"><span class="font-bold text-sm">${l(csItem.name)}</span><span class="text-xs text-orange-600 font-bold" dir="ltr">+${csItem.price}</span></div></div><input type="checkbox" class="cross-sell-checkbox w-5 h-5 accent-orange-600" data-id="${csItem.id}" data-price="${csItem.price}"></label>`;
+                });
+                csContainer.innerHTML = csHtml + '</div>';
+            } else { csContainer.classList.add('hide'); }
+
+            const extrasContainer = document.getElementById('modal-extras'); extrasContainer.innerHTML = '';
+            if (item.extras && item.extras.length > 0) {
+                extrasContainer.innerHTML = `<h4 class="font-bold text-sm mb-2">${t('extrasTitle')}</h4>`;
+                item.extras.forEach(ext => extrasContainer.innerHTML += `<label class="flex justify-between p-3 bg-gray-50 border rounded-xl cursor-pointer"><div class="flex gap-3"><input type="checkbox" class="extra-checkbox w-5 h-5 accent-orange-600" data-name="${l(ext.name)}" data-price="${ext.price}"><span class="font-medium text-sm dark:text-white">${l(ext.name)}</span></div><span class="text-orange-600 font-bold text-sm" dir="ltr">+${ext.price}</span></label>`);
+            }
+
+            setTimeout(() => { document.querySelectorAll('.extra-checkbox, .cross-sell-checkbox').forEach(chk => chk.addEventListener('change', updateModalPrice)); updateModalPrice(); }, 50);
+            document.getElementById('item-modal').classList.remove('hide'); setTimeout(() => document.getElementById('item-modal').classList.add('modal-open'), 10);
+        }
+
+        function toggleIngredients() {
+            const box = document.getElementById('ingredients-box'), icon = document.getElementById('ing-icon');
+            if (box.classList.contains('max-h-0')) { box.classList.remove('max-h-0', 'opacity-0'); box.classList.add('max-h-64', 'opacity-100'); icon.classList.add('rotate-180'); } 
+            else { box.classList.add('max-h-0', 'opacity-0'); box.classList.remove('max-h-64', 'opacity-100'); icon.classList.remove('rotate-180'); }
+        }
+
+        function changeQty(delta) { if (currentQty + delta >= 1) { currentQty += delta; document.getElementById('modal-qty').innerText = currentQty; updateModalPrice(); } }
+
+        function updateModalPrice() {
+            let total = currentItemSelection.price;
+            document.querySelectorAll('.extra-checkbox:checked').forEach(chk => total += parseFloat(chk.dataset.price));
+            let csTotal = 0;
+            document.querySelectorAll('.cross-sell-checkbox:checked').forEach(chk => csTotal += parseFloat(chk.dataset.price));
+            document.getElementById('modal-total-price').innerText = ((total * currentQty) + csTotal);
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('modal-open'); setTimeout(() => document.getElementById(id).classList.add('hide'), 300); }
+
+        function openServiceModal() { document.getElementById('service-modal').classList.remove('hide'); setTimeout(() => document.getElementById('service-modal').classList.add('modal-open'), 10); }
+
+        function callService(type) {
+            const table = document.getElementById('service-table-number').value;
+            if (!table) return alert(t('alertMissingInfo'));
+            
+            // صيفط لفايربيز باش يصوني الكيس
+            db.ref('alerts/service').set({ type: type, table: table, timestamp: Date.now() });
+            
+            closeModal('service-modal');
+            alert(t('alertArrived'));
+        }
+
+        function addToCart() {
+            let selectedExtras = [], extraPriceTotal = 0;
+            document.querySelectorAll('.extra-checkbox:checked').forEach(chk => { selectedExtras.push({ name: chk.dataset.name, price: parseFloat(chk.dataset.price) }); extraPriceTotal += parseFloat(chk.dataset.price); });
+            cart.push({ item: currentItemSelection, qty: currentQty, extras: selectedExtras, total: (currentItemSelection.price + extraPriceTotal) * currentQty });
+            document.querySelectorAll('.cross-sell-checkbox:checked').forEach(chk => { const csItem = menuData.find(m => m.id === chk.dataset.id); if (csItem) cart.push({ item: csItem, qty: 1, extras: [], total: csItem.price }); });
+            closeModal('item-modal'); updateFloatingCart();
+        }
+
+        function updateFloatingCart() {
+            const floatBtn = document.getElementById('floating-cart');
+            const totalItems = cart.reduce((sum, c) => sum + c.qty, 0), totalPrix = cart.reduce((sum, c) => sum + c.total, 0);
+            if (totalItems > 0) { floatBtn.classList.remove('hide'); document.getElementById('float-qty').innerText = totalItems; document.getElementById('float-total').innerText = totalPrix; } 
+            else { floatBtn.classList.add('hide'); }
+        }
+
+        function updateCartQty(index, delta) {
+            if (cart[index].qty + delta > 0) { cart[index].qty += delta; cart[index].total = (cart[index].item.price + cart[index].extras.reduce((sum, ext) => sum + ext.price, 0)) * cart[index].qty; openCartModal(); updateFloatingCart(); } 
+            else if (cart[index].qty + delta === 0) { removeFromCart(index); }
+        }
+
+        function setTip(amount) {
+            currentTip = amount;
+            [0, 5, 10, 20].forEach(val => {
+                const btn = document.getElementById('tip-' + val);
+                if (btn) btn.className = (val === amount) ? "tip-btn flex-1 py-1.5 rounded-lg border-2 border-orange-500 bg-orange-50 text-orange-700 font-bold text-sm shadow-sm" : "tip-btn flex-1 py-1.5 rounded-lg border bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold text-sm";
+            });
+            document.getElementById('cart-total-price').innerText = cart.reduce((sum, c) => sum + c.total, 0) + currentTip;
+        }
+
+        function openCartModal() {
+            if (cart.length === 0) return alert(t('alertEmptyCart'));
+            const container = document.getElementById('cart-items'); container.innerHTML = '';
+            cart.forEach((c, i) => {
+                let extrasHtml = c.extras.length > 0 ? `<p class="text-xs text-gray-500 mt-1"><span class="font-bold text-orange-400">+</span> ${c.extras.map(e => e.name).join(', ')}</p>` : '';
+                container.innerHTML += `<div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-900 rounded-xl border dark:border-gray-700"><div class="flex items-center bg-gray-200 dark:bg-gray-800 rounded-lg p-1 shrink-0" dir="ltr"><button onclick="updateCartQty(${i}, -1)" class="w-7 h-7 bg-white dark:bg-gray-600 rounded-md text-orange-600 font-bold">-</button><span class="w-6 text-center font-black dark:text-white text-sm">${c.qty}</span><button onclick="updateCartQty(${i}, 1)" class="w-7 h-7 bg-white dark:bg-gray-600 rounded-md text-orange-600 font-bold">+</button></div><div class="flex-1 min-w-0 px-1"><h4 class="font-bold text-sm truncate dark:text-white">${l(c.item.name)}</h4>${extrasHtml}</div><div class="font-black shrink-0 dark:text-white flex gap-1" dir="ltr"><span>${c.total}</span></div><button onclick="removeFromCart(${i})" class="text-red-400 p-2 shrink-0"><i class="fa-solid fa-trash"></i></button></div>`;
+            });
+            setTip(currentTip);
+            document.getElementById('cart-modal').classList.remove('hide'); setTimeout(() => document.getElementById('cart-modal').classList.add('modal-open'), 10);
+        }
+
+        function removeFromCart(index) { cart.splice(index, 1); updateFloatingCart(); if (cart.length === 0) closeModal('cart-modal'); else openCartModal(); }
+
+        function submitOrder() {
+            const name = document.getElementById('client-name').value;
+            const table = document.getElementById('table-number').value;
+            const phone = document.getElementById('client-phone').value || t('noPhone');
+            if (!name || !table) return alert(t('alertMissingInfo'));
+
+            closeModal('cart-modal');
+            document.getElementById('floating-cart').classList.add('hide'); document.getElementById('menu-container').classList.add('hide'); document.getElementById('header-client-tools').classList.add('hide'); document.getElementById('tracking-section').classList.remove('hide');
+
+            const orderId = Date.now() + '_' + table;
+            myOrderId = orderId; localStorage.setItem('rp_my_order_id', orderId);
+
+            let grandTotal = 0; let cartSnapshot = [];
+            cart.forEach(c => { grandTotal += c.total; cartSnapshot.push({ itemId: c.item.id, itemNameAr: c.item.name.ar, itemNameFr: c.item.name.fr, itemNameEn: c.item.name.en, qty: c.qty, extras: c.extras, total: c.total }); });
+            if (currentTip > 0) grandTotal += currentTip;
+            const now = new Date(); const timeStr = now.getHours() + ':' + (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
+
+            const orderData = { id: orderId, status: 0, name: name, phone: phone, table: table, time: timeStr, total: grandTotal, tip: currentTip, cartSnapshot: cartSnapshot, timestamp: Date.now() };
+
+            // === الحفظ فالسيرڤور FIREBASE باش يشوفو الكيس ===
+            db.ref('active_orders/' + orderId).set(orderData);
+            db.ref('alerts/new_order').set({ timestamp: Date.now() }); // باش يصوني البيسي
+
+            updateTrackingUI(0); window.scrollTo({ top: 0, behavior: 'smooth' });
+            cart = []; setTip(0);
+            listenToMyOrder();
+        }
+
+        function updateTrackingUI(statusNum) {
+            for (let i = 0; i <= 3; i++) {
+                let stepEl = document.getElementById('status-' + i); if (!stepEl) continue;
+                let icon = stepEl.querySelector('.w-12');
+                if (i <= statusNum) {
+                    stepEl.classList.remove('step-inactive', 'opacity-40', 'grayscale'); stepEl.classList.add('step-active');
+                    if (i === statusNum) { icon.classList.add('border-orange-500'); icon.classList.remove('border-green-500'); } else { icon.classList.remove('border-orange-500'); icon.classList.add('border-green-500'); }
+                } else {
+                    stepEl.classList.add('step-inactive', 'opacity-40', 'grayscale'); stepEl.classList.remove('step-active');
+                    if (icon) icon.classList.remove('border-orange-500', 'border-green-500');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
